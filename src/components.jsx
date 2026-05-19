@@ -151,11 +151,13 @@ export function RadarChart({ data, benchmark, size = 360 }) {
       <g transform={`translate(0, ${size + 35})`}>
         <rect x={cx - 100} y={0} width="14" height="10" fill="var(--accent)" fillOpacity="0.18" stroke="var(--accent)" strokeWidth="1.5" />
         <text x={cx - 80} y={9} fontSize="11" fontFamily="var(--mono)" fill="var(--ink-2)">Votre score</text>
-        {benchmark && (
+        {benchmark ? (
           <>
             <line x1={cx + 10} y1={5} x2={cx + 24} y2={5} stroke="var(--ink-3)" strokeWidth="1.5" strokeDasharray="3 3" />
-            <text x={cx + 30} y={9} fontSize="11" fontFamily="var(--mono)" fill="var(--ink-2)">Benchmark</text>
+            <text x={cx + 30} y={9} fontSize="11" fontFamily="var(--mono)" fill="var(--ink-2)">Benchmark sectoriel</text>
           </>
+        ) : (
+          <text x={cx + 10} y={9} fontSize="10" fontFamily="var(--mono)" fill="var(--ink-4)" letterSpacing="0.04em">Benchmark non disponible</text>
         )}
       </g>
     </svg>

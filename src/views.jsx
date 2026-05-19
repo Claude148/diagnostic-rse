@@ -299,6 +299,13 @@ export function ReportView({ scores, recommendationsDetail, orgName, sectorBench
           <div className="radar-wrap">
             <RadarChart data={radarData} benchmark={benchmark} size={400} />
           </div>
+          {!hasBenchmark && (
+            <div style={{ marginTop: 8, fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.06em", color: "var(--ink-4)", textAlign: "center", lineHeight: 1.6 }}>
+              {sectorLabel
+                ? `Benchmark indisponible — pas encore assez de données pour le secteur « ${sectorLabel} ».`
+                : "Benchmark indisponible — sélectionnez un secteur d'activité pour l'activer."}
+            </div>
+          )}
         </div>
 
         <div className="report-block">
