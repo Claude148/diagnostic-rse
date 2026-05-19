@@ -224,10 +224,9 @@ export function ReportView({ scores, recommendationsDetail, orgName, sectorBench
     score: computeThemeAvg(t, scores),
     color: t.color
   }));
-  // Use sector benchmark if available (real data from other users), otherwise fallback
-  const benchmark = sectorBenchmark && Object.keys(sectorBenchmark).length > 0
-    ? sectorBenchmark
-    : BENCHMARK;
+  // Only show benchmark when there are at least 2 diagnostics in the sector (comparing to yourself alone isn't useful)
+  const hasBenchmark = sectorBenchmark && Object.keys(sectorBenchmark).length > 0 && sectorCount >= 2;
+  const benchmark = hasBenchmark ? sectorBenchmark : null;
 
   // strengths and weaknesses by criterion
   const allCriteria = ISO26000.flatMap(t =>
@@ -305,15 +304,15 @@ export function ReportView({ scores, recommendationsDetail, orgName, sectorBench
         <div className="report-block">
           <div className="block-eyebrow">02 · Benchmark sectoriel</div>
           <div className="block-title serif">
-            {sectorLabel
+            {hasBenchmark
               ? `Votre organisation face au secteur ${sectorLabel}`
               : "Votre organisation face au marché"}
           </div>
           {ISO26000.map(theme => {
             const yours = computeThemeAvg(theme, scores);
-            const bench = benchmark[theme.id];
+            const bench = benchmark ? benchmark[theme.id] : null;
             const pct = (yours / 5) * 100;
-            const benchPct = (bench / 5) * 100;
+            const benchPct = bench ? (bench / 5) * 100 : 0;
             return (
               <div className="benchmark-row" key={theme.id}>
                 <div className="benchmark-name">{theme.short}</div>
@@ -327,19 +326,33 @@ export function ReportView({ scores, recommendationsDetail, orgName, sectorBench
                   >
                     {yours.toFixed(1)}
                   </div>
-                  <div className="benchmark-bench" style={{ left: `${benchPct}%` }} title={`Benchmark ${bench}`}></div>
+                  {bench != null && (
+                    <div className="benchmark-bench" style={{ left: `${benchPct}%` }} title={`Benchmark ${bench}`}></div>
+                  )}
                 </div>
-                <div className="benchmark-score">
-                  {yours >= bench ? "+" : ""}{(yours - bench).toFixed(1)}
-                </div>
+                {bench != null ? (
+                  <div className="benchmark-score">
+                    {yours >= bench ? "+" : ""}{(yours - bench).toFixed(1)}
+                  </div>
+                ) : (
+                  <div className="benchmark-score" style={{ color: "var(--ink-4)" }}>—</div>
+                )}
               </div>
             );
           })}
           <div style={{ marginTop: 14, paddingTop: 14, borderTop: "1px dashed var(--rule)", fontFamily: "var(--mono)", fontSize: 10, letterSpacing: "0.08em", color: "var(--ink-3)", textTransform: "uppercase" }}>
-            <span style={{ display: "inline-block", width: 12, height: 2, background: "var(--ink-2)", verticalAlign: "middle", marginRight: 6 }}></span>
-            {sectorBenchmark && sectorCount > 0
-              ? `Moyenne sectorielle · ${sectorLabel} · ${sectorCount} diagnostic${sectorCount > 1 ? "s" : ""}`
-              : "Benchmark par défaut (aucune donnée sectorielle disponible)"}
+            {hasBenchmark ? (
+              <>
+                <span style={{ display: "inline-block", width: 12, height: 2, background: "var(--ink-2)", verticalAlign: "middle", marginRight: 6 }}></span>
+                {`Moyenne sectorielle · ${sectorLabel} · ${sectorCount} diagnostic${sectorCount > 1 ? "s" : ""}`}
+              </>
+            ) : (
+              <>
+                {sectorLabel
+                  ? `Pas encore assez de données pour le secteur « ${sectorLabel} ». Le benchmark apparaîtra dès qu'un autre diagnostic sera réalisé dans ce secteur.`
+                  : "Sélectionnez un secteur d'activité dans la barre latérale pour activer le benchmark sectoriel."}
+              </>
+            )}
           </div>
         </div>
 
