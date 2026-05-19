@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diagnostic RSE · ISO 26000</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bitter:ital,wght@0,400;0,500;0,600;0,700;1,500&family=Open+Sans:wght@400;500;600;700&family=Caveat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+
+  <style>
+    /* Force report view appearance for print */
+    @page {
+      size: A4 portrait;
+      margin: 14mm 12mm;
+    }
+    body {
+      background: white !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .sidebar, .toolbar .actions-row, .tweaks-panel, .twk-panel { display: none !important; }
+    .app { grid-template-columns: 1fr !important; min-height: auto !important; }
+    .main { padding: 0 !important; max-width: 100% !important; }
+    .toolbar { display: none !important; }
+    .crumbs { display: none !important; }
+
+    /* On screen preview keep things tight too */
+    .report-hero {
+      page-break-after: avoid;
+      break-after: avoid;
+      padding: 32px !important;
+    }
+    .report-hero-title { font-size: 36px !important; }
+    .report-hero-score-big { font-size: 96px !important; }
+
+    .report-grid {
+      grid-template-columns: 1fr 1fr !important;
+      gap: 14px !important;
+    }
+    .report-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+      padding: 22px !important;
+      border: 1px solid #cfd8d9 !important;
+    }
+    .block-title { font-size: 19px !important; }
+    .radar-svg { max-width: 360px !important; }
+
+    .reco-item, .criterion, .finding {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    .reco-list { gap: 10px !important; }
+    .reco-item { padding: 14px !important; }
+    .reco-title { font-size: 15px !important; }
+    .reco-body { font-size: 12px !important; }
+    .reco-meta { font-size: 9px !important; gap: 8px !important; }
+
+    .action-plan {
+      grid-template-columns: repeat(3, 1fr) !important;
+      gap: 10px !important;
+    }
+    .action-pill { padding: 8px 10px !important; }
+
+    /* Page breaks between major report sections */
+    .report-block[data-print-break] {
+      break-before: page;
+      page-break-before: always;
+    }
+
+    /* Print-only headers */
+    .print-page-header { display: none; }
+    @media print {
+      .print-page-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        border-bottom: 1px solid #cfd8d9;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-3);
+      }
+      .print-page-header img { height: 24px; }
+    }
+
+    /* Force colors to print */
+    .report-hero {
+      background: #0d2c33 !important;
+      color: #f7f6f2 !important;
+    }
+    .benchmark-bar, .progress-bar-fill, .finding-dot, .reco-priority,
+    .nav-dot.partial, .nav-dot.done {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- Data first (plain JS) -->
+  <script>
+    // Force report view on load
+    if (!window.location.hash || window.location.hash === '#') {
+      window.location.hash = '/report';
+    }
+  </script>
+  <script src="js/data.js"></script>
+
+  <!-- Tweaks panel starter (defines TweaksPanel, useTweaks, Tweak* controls) -->
+  <script type="text/babel" data-presets="react" src="tweaks-panel.jsx"></script>
+
+  <!-- App scripts (in dependency order) -->
+  <script type="text/babel" data-presets="react" src="js/components.jsx"></script>
+  <script type="text/babel" data-presets="react" src="js/views.jsx"></script>
+  <script type="text/babel" data-presets="react" src="js/app.jsx"></script>
+
+  <script type="text/babel" data-presets="react">
+    // Auto-print once fonts + React are ready
+    (async () => {
+      try {
+        await document.fonts.ready;
+      } catch (e) {}
+      // Wait for the report view to render
+      const waitFor = (selector, timeout = 6000) => new Promise(resolve => {
+        const start = Date.now();
+        const tick = () => {
+          if (document.querySelector(selector)) return resolve(true);
+          if (Date.now() - start > timeout) return resolve(false);
+          requestAnimationFrame(tick);
+        };
+        tick();
+      });
+      await waitFor('.report-hero');
+      // Extra delay for transitions / layout settling
+      setTimeout(() => window.print(), 500);
+    })();
+  </script>
+</body>
+</html>
