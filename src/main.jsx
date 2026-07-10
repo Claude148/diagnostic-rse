@@ -24,6 +24,7 @@ import { DashboardView, ThemeDetailView, ReportView } from "./views.jsx";
 import { MaterialityView } from "./materiality.jsx";
 import { StakeholdersView } from "./stakeholders.jsx";
 import { PlanActionsView } from "./plan-actions.jsx";
+import { PrioritizationView } from "./prioritization.jsx";
 import {
   TABS,
   TAB_IDS,
@@ -315,12 +316,22 @@ function App() {
     // sauvegarde (ce qui provoquait une boucle save → lastSaved → benchmark).
   }, [sector, session]);
 
-  // Auto-save to Supabase with debounce
+  // Auto-save to Supabase with debounce.
+  // Un garde-fou "une seule sauvegarde en vol" évite deux upserts concurrents
+  // (course au premier INSERT d'un nouvel utilisateur → 409).
   const saveTimerRef = React.useRef(null);
+  const savingRef = React.useRef(false);
   React.useEffect(() => {
     if (!session) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    saveTimerRef.current = setTimeout(async () => {
+    const run = async () => {
+      if (savingRef.current) {
+        // Une sauvegarde est déjà en cours : on réessaie peu après avec les
+        // valeurs à jour, sans lancer d'upsert concurrent.
+        saveTimerRef.current = setTimeout(run, 500);
+        return;
+      }
+      savingRef.current = true;
       setSaving(true);
       try {
         await saveDiagnostic(session.user.id, session.user.email, orgName, scores, sector, modules);
@@ -328,8 +339,10 @@ function App() {
       } catch (err) {
         console.error("Save error:", err);
       }
+      savingRef.current = false;
       setSaving(false);
-    }, 1500);
+    };
+    saveTimerRef.current = setTimeout(run, 1500);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
   }, [scores, orgName, sector, modules, session]);
 
@@ -515,6 +528,12 @@ function App() {
             onChange={(next) => setModules((m) => ({ ...m, actions: next }))}
             scores={scores}
             materiality={modules.materiality}
+          />
+        ) : activeTab === "priorisation" ? (
+          <PrioritizationView
+            actions={modules.actions}
+            onChange={(next) => setModules((m) => ({ ...m, actions: next }))}
+            onGoTo={handleSelectTab}
           />
         ) : (
           <PlaceholderTab tab={currentTab} />

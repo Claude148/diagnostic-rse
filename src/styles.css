@@ -1573,6 +1573,12 @@ p { margin: 0; }
 .mat-svg .q-informer { fill: color-mix(in srgb, #6a8f4a 18%, transparent); }
 .mat-svg .q-surveiller { fill: color-mix(in srgb, var(--bg-elev) 60%, transparent); }
 
+/* Quadrants de priorisation (impact × effort) */
+.mat-svg .q-quick-wins { fill: color-mix(in srgb, #3f9c6a 20%, transparent); }
+.mat-svg .q-projets-fond { fill: var(--accent-soft); }
+.mat-svg .q-a-planifier { fill: color-mix(in srgb, var(--u-sky, #64c5e4) 18%, transparent); }
+.mat-svg .q-a-eviter { fill: color-mix(in srgb, var(--bg-elev) 60%, transparent); }
+
 .mat-strategy {
   font-size: 13px;
   color: var(--ink-2);
