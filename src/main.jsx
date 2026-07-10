@@ -23,6 +23,7 @@ import {
 import { DashboardView, ThemeDetailView, ReportView } from "./views.jsx";
 import { MaterialityView } from "./materiality.jsx";
 import { StakeholdersView } from "./stakeholders.jsx";
+import { PlanActionsView } from "./plan-actions.jsx";
 import {
   TABS,
   TAB_IDS,
@@ -507,6 +508,13 @@ function App() {
           <StakeholdersView
             items={modules.stakeholders}
             onChange={(next) => setModules((m) => ({ ...m, stakeholders: next }))}
+          />
+        ) : activeTab === "plan-actions" ? (
+          <PlanActionsView
+            actions={modules.actions}
+            onChange={(next) => setModules((m) => ({ ...m, actions: next }))}
+            scores={scores}
+            materiality={modules.materiality}
           />
         ) : (
           <PlaceholderTab tab={currentTab} />

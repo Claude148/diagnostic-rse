@@ -178,3 +178,56 @@ export function quadrantOf(x, y) {
 export function seedMateriality() {
   return SEED_ENJEUX.map((e) => ({ ...e, enabled: true }));
 }
+
+// Indicateurs ESRS suggérés par question centrale ISO 26000 (plan d'actions).
+export const ESRS_INDICATORS = {
+  gouvernance: [
+    "G1-4 · corruption & pots-de-vin",
+    "G1-5 · influence politique & lobbying",
+    "G1-6 · pratiques de paiement fournisseurs",
+    "Part de la rémunération dirigeants indexée RSE",
+  ],
+  "droits-homme": [
+    "S1-17 · cas & plaintes droits humains",
+    "S1-9 · métriques de diversité",
+    "S1-12 · emploi des personnes handicapées",
+    "S2-5 · cibles chaîne de valeur",
+  ],
+  travail: [
+    "S1-14 · santé & sécurité (TF / TG)",
+    "S1-6/7 · effectifs & non-salariés",
+    "S1-13 · formation & compétences",
+    "S1-16 · écart de rémunération F/H",
+    "S1-8 · dialogue social & négociation collective",
+  ],
+  environnement: [
+    "E1-6 · GES scopes 1, 2 & 3",
+    "E1-5 · consommation & mix énergétique",
+    "E2-4 · pollution de l'air / eau / sol",
+    "E3-4 · consommation d'eau",
+    "E4-5 · état des écosystèmes",
+    "E5-5 · ressources sortantes & déchets",
+  ],
+  loyaute: [
+    "S2-5 · travailleurs de la chaîne de valeur",
+    "G1-6 · pratiques de paiement",
+    "G1-4 · anti-corruption",
+    "% d'achats évalués sur critères RSE",
+  ],
+  consommateurs: [
+    "S4-5 · cibles consommateurs & utilisateurs",
+    "S4 · protection de la vie privée",
+    "S4 · santé & sécurité des produits/services",
+    "NPS / taux de réclamations traitées",
+  ],
+  communautes: [
+    "S3-5 · cibles communautés affectées",
+    "Taux d'accidents / incidents graves",
+    "Part d'achats & d'emplois locaux (< 100 km)",
+    "Budget mécénat / jours de mécénat de compétences",
+  ],
+};
+
+export function esrsIndicatorsForTheme(isoThemeId) {
+  return ESRS_INDICATORS[isoThemeId] || [];
+}
