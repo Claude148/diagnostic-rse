@@ -49,7 +49,7 @@ export function DashboardView({ scores, onOpenTheme, onGoReport }) {
             Mesurer la <em>maturité RSE</em> <br />de l'organisation
           </h1>
           <p className="hero-sub">
-            28 critères répartis sur les 7 questions centrales de la norme. Chaque critère est coté de 1 (Initial) à 5 (Optimisé) selon des descripteurs objectifs.
+            {ISO26000.reduce((n, t) => n + t.criteria.length, 0)} critères répartis sur les 7 questions centrales de la norme. Chaque critère est coté de 1 (Initial) à 5 (Optimisé) selon des descripteurs objectifs.
           </p>
         </div>
         <div>

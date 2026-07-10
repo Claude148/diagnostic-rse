@@ -1160,6 +1160,20 @@ p { margin: 0; }
   margin-top: 8px;
 }
 
+/* Dark mode : le héros s'appuie sur var(--ink)/var(--bg) qui s'inversent —
+   on le repasse en carte sombre lisible plutôt qu'en bloc clair. */
+[data-theme="dark"] .report-hero {
+  background: var(--bg-card);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+}
+[data-theme="dark"] .report-hero-eyebrow { color: var(--ink-2); }
+[data-theme="dark"] .mat-tag.sasb {
+  background: color-mix(in srgb, #c9821f 22%, transparent);
+  color: #e3ad5a;
+  border-color: transparent;
+}
+
 /* =========================================================
    Toolbar (top of main)
    ========================================================= */
@@ -1778,6 +1792,42 @@ p { margin: 0; }
   .syn-kpis { grid-template-columns: repeat(3, 1fr); }
   .syn-esrs { grid-template-columns: repeat(3, 1fr); }
   .syn-enjeu, .syn-road { flex-wrap: wrap; }
+}
+/* Mobile : barre latérale compacte + onglets en bande horizontale */
+@media (max-width: 768px) {
+  .sidebar {
+    height: auto;
+    padding: 14px 16px;
+    gap: 14px;
+    border-right: none;
+    border-bottom: 1px solid var(--rule);
+  }
+  .brand-tagline { font-size: 22px; }
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .nav-section { display: none; }
+  .nav-item {
+    flex: 0 0 auto;
+    width: auto;
+    white-space: nowrap;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    padding: 7px 14px;
+    gap: 0;
+  }
+  .nav-item.active { border-color: var(--ink); }
+  .nav-item span[style] { flex: 0 0 auto !important; }
+  .nav-item .nav-num { display: none; }
+  .nav-dropdown { flex: 0 0 auto; }
+  .progress-card { display: none; }
+  .sector-select { width: 100%; box-sizing: border-box; }
+  .main { padding: 20px 16px; }
+  .toolbar { flex-wrap: wrap; gap: 10px; }
+  .syn-esrs { grid-template-columns: repeat(2, 1fr); }
+  .pa-grid-2, .pa-sliders { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {
   .syn-kpis { grid-template-columns: repeat(2, 1fr); }
