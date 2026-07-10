@@ -22,6 +22,15 @@ import {
 } from "./components.jsx";
 import { DashboardView, ThemeDetailView, ReportView } from "./views.jsx";
 import {
+  TABS,
+  TAB_IDS,
+  EMPTY_MODULES,
+  normalizeModules,
+  downloadExport,
+  parseImport,
+  PlaceholderTab,
+} from "./tabs.jsx";
+import {
   supabase,
   signUp,
   signIn,
@@ -83,6 +92,18 @@ function saveState(state) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch (e) {}
+}
+
+// Routing par hash : #/<onglet> pour les modules, sous-vues du diagnostic incluses.
+function parseHash() {
+  const hash = window.location.hash.slice(2);
+  if (hash.startsWith("theme/"))
+    return { tab: "diagnostic", view: { name: "theme", themeId: hash.slice(6) } };
+  if (hash === "report")
+    return { tab: "diagnostic", view: { name: "report" } };
+  if (TAB_IDS.includes(hash) && hash !== "diagnostic")
+    return { tab: hash, view: { name: "dashboard" } };
+  return { tab: "diagnostic", view: { name: "dashboard" } };
 }
 
 function AuthScreen({ onAuth }) {
@@ -190,17 +211,17 @@ function App() {
     const saved = loadState();
     return saved?.sector || "";
   });
+  const [modules, setModules] = React.useState(() => {
+    const saved = loadState();
+    return normalizeModules(saved?.modules);
+  });
   const [sectorBenchmark, setSectorBenchmark] = React.useState(null);
   const [sectorCount, setSectorCount] = React.useState(0);
   const [saving, setSaving] = React.useState(false);
   const [lastSaved, setLastSaved] = React.useState(null);
 
-  const [view, setView] = React.useState(() => {
-    const hash = window.location.hash.slice(2);
-    if (hash.startsWith("theme/")) return { name: "theme", themeId: hash.slice(6) };
-    if (hash === "report") return { name: "report" };
-    return { name: "dashboard" };
-  });
+  const [activeTab, setActiveTab] = React.useState(() => parseHash().tab);
+  const [view, setView] = React.useState(() => parseHash().view);
 
   // Restore session on mount
   React.useEffect(() => {
@@ -213,7 +234,8 @@ function App() {
             setScores(existing.scores || {});
             setOrgName(existing.org_name || "Mon organisation");
             setSector(existing.sector || "");
-            saveState({ scores: existing.scores || {}, orgName: existing.org_name || "Mon organisation", sector: existing.sector || "" });
+            setModules(normalizeModules(existing.modules));
+            saveState({ scores: existing.scores || {}, orgName: existing.org_name || "Mon organisation", sector: existing.sector || "", modules: normalizeModules(existing.modules) });
           }
         } catch {}
       }
@@ -243,7 +265,9 @@ function App() {
     setSession(null);
     setScores({});
     setOrgName("Mon organisation");
-    saveState({ scores: {}, orgName: "Mon organisation" });
+    setSector("");
+    setModules(EMPTY_MODULES);
+    saveState({ scores: {}, orgName: "Mon organisation", sector: "", modules: EMPTY_MODULES });
   };
 
   React.useEffect(() => {
@@ -254,8 +278,8 @@ function App() {
   }, [tweaks.palette, tweaks.density, tweaks.dark]);
 
   React.useEffect(() => {
-    saveState({ scores, orgName, sector });
-  }, [scores, orgName, sector]);
+    saveState({ scores, orgName, sector, modules });
+  }, [scores, orgName, sector, modules]);
 
   // Load sector benchmark when sector changes
   React.useEffect(() => {
@@ -290,7 +314,7 @@ function App() {
     saveTimerRef.current = setTimeout(async () => {
       setSaving(true);
       try {
-        await saveDiagnostic(session.user.id, session.user.email, orgName, scores, sector);
+        await saveDiagnostic(session.user.id, session.user.email, orgName, scores, sector, modules);
         setLastSaved(new Date());
       } catch (err) {
         console.error("Save error:", err);
@@ -298,13 +322,52 @@ function App() {
       setSaving(false);
     }, 1500);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
-  }, [scores, orgName, sector, session]);
+  }, [scores, orgName, sector, modules, session]);
 
   React.useEffect(() => {
-    if (view.name === "dashboard") window.location.hash = "";
-    else if (view.name === "theme") window.location.hash = `/theme/${view.themeId}`;
-    else if (view.name === "report") window.location.hash = "/report";
-  }, [view]);
+    if (activeTab !== "diagnostic") {
+      window.location.hash = `/${activeTab}`;
+    } else if (view.name === "dashboard") {
+      window.location.hash = "";
+    } else if (view.name === "theme") {
+      window.location.hash = `/theme/${view.themeId}`;
+    } else if (view.name === "report") {
+      window.location.hash = "/report";
+    }
+  }, [view, activeTab]);
+
+  // Sélection d'un onglet de premier niveau.
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId);
+    if (tabId === "diagnostic" && view.name !== "dashboard" && view.name !== "theme" && view.name !== "report") {
+      setView({ name: "dashboard" });
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Export/import JSON de l'avancement complet.
+  const handleExport = () => {
+    downloadExport({ orgName, sector, scores, modules });
+  };
+  const fileInputRef = React.useRef(null);
+  const handleImportClick = () => fileInputRef.current && fileInputRef.current.click();
+  const handleImportFile = async (e) => {
+    const file = e.target.files && e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = parseImport(text);
+      if (data.orgName !== undefined) setOrgName(data.orgName);
+      if (data.sector !== undefined) setSector(data.sector);
+      setScores(data.scores);
+      setModules(data.modules);
+      setActiveTab("diagnostic");
+      setView({ name: "dashboard" });
+    } catch (err) {
+      alert("Import impossible : " + (err.message || "fichier invalide."));
+    }
+  };
 
   const setScore = (criterionId, value) => {
     setScores((prev) => {
@@ -359,11 +422,21 @@ function App() {
 
   const currentTheme =
     view.name === "theme" ? ISO26000.find((t) => t.id === view.themeId) : null;
+  const currentTab = TABS.find((t) => t.id === activeTab) || TABS[0];
 
   return (
     <div className="app">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        style={{ display: "none" }}
+        onChange={handleImportFile}
+      />
       <Sidebar
         view={view}
+        activeTab={activeTab}
+        onSelectTab={handleSelectTab}
         scores={scores}
         completion={completion}
         global={global}
@@ -376,39 +449,47 @@ function App() {
         onReport={handleReport}
         onReset={handleReset}
         onLoadDemo={handleLoadDemo}
+        onExport={handleExport}
+        onImport={handleImportClick}
         email={session.user.email}
         saving={saving}
         lastSaved={lastSaved}
         onLogout={handleLogout}
       />
       <main className="main">
-        {view.name === "dashboard" && (
-          <DashboardView
-            scores={scores}
-            onOpenTheme={handleOpenTheme}
-            onGoReport={handleReport}
-          />
-        )}
-        {view.name === "theme" && currentTheme && (
-          <ThemeDetailView
-            theme={currentTheme}
-            scores={scores}
-            onBack={handleBack}
-            onSetScore={setScore}
-            onNextTheme={handleNextTheme}
-            onPrevTheme={handlePrevTheme}
-          />
-        )}
-        {view.name === "report" && (
-          <ReportView
-            scores={scores}
-            recommendationsDetail={tweaks.recoDetail}
-            orgName={orgName}
-            sectorBenchmark={sectorBenchmark}
-            sectorCount={sectorCount}
-            sectorLabel={sector ? (SECTORS.find(s => s.value === sector)?.label || sector) : null}
-            onJumpToCriterion={(themeId) => setView({ name: "theme", themeId })}
-          />
+        {activeTab === "diagnostic" ? (
+          <>
+            {view.name === "dashboard" && (
+              <DashboardView
+                scores={scores}
+                onOpenTheme={handleOpenTheme}
+                onGoReport={handleReport}
+              />
+            )}
+            {view.name === "theme" && currentTheme && (
+              <ThemeDetailView
+                theme={currentTheme}
+                scores={scores}
+                onBack={handleBack}
+                onSetScore={setScore}
+                onNextTheme={handleNextTheme}
+                onPrevTheme={handlePrevTheme}
+              />
+            )}
+            {view.name === "report" && (
+              <ReportView
+                scores={scores}
+                recommendationsDetail={tweaks.recoDetail}
+                orgName={orgName}
+                sectorBenchmark={sectorBenchmark}
+                sectorCount={sectorCount}
+                sectorLabel={sector ? (SECTORS.find(s => s.value === sector)?.label || sector) : null}
+                onJumpToCriterion={(themeId) => setView({ name: "theme", themeId })}
+              />
+            )}
+          </>
+        ) : (
+          <PlaceholderTab tab={currentTab} />
         )}
       </main>
 
@@ -527,6 +608,8 @@ function NavDropdown({ view, scores, onSelectTheme }) {
 
 function Sidebar({
   view,
+  activeTab,
+  onSelectTab,
   scores,
   completion,
   global,
@@ -539,6 +622,8 @@ function Sidebar({
   onReport,
   onReset,
   onLoadDemo,
+  onExport,
+  onImport,
   email,
   saving,
   lastSaved,
@@ -635,27 +720,43 @@ function Sidebar({
       </div>
 
       <nav className="nav">
-        <div className="nav-section">Navigation</div>
-        <button
-          className={`nav-item ${view.name === "dashboard" ? "active" : ""}`}
-          onClick={onDashboard}
-        >
-          <span className="nav-num">00</span>
-          <span>Tableau de bord</span>
-        </button>
-        <NavDropdown
-          view={view}
-          scores={scores}
-          onSelectTheme={onSelectTheme}
-        />
-        <div className="nav-section">Restitution</div>
-        <button
-          className={`nav-item ${view.name === "report" ? "active" : ""}`}
-          onClick={onReport}
-        >
-          <span className="nav-num">→</span>
-          <span>Rapport & plan d'action</span>
-        </button>
+        <div className="nav-section">Démarche</div>
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            className={`nav-item ${activeTab === tab.id ? "active" : ""}`}
+            onClick={() => onSelectTab(tab.id)}
+            title={tab.label}
+          >
+            <span className="nav-num">{tab.num}</span>
+            <span style={{ flex: 1 }}>{tab.label}</span>
+          </button>
+        ))}
+
+        {activeTab === "diagnostic" && (
+          <>
+            <div className="nav-section">Diagnostic</div>
+            <button
+              className={`nav-item ${view.name === "dashboard" ? "active" : ""}`}
+              onClick={onDashboard}
+            >
+              <span className="nav-num">00</span>
+              <span>Tableau de bord</span>
+            </button>
+            <NavDropdown
+              view={view}
+              scores={scores}
+              onSelectTheme={onSelectTheme}
+            />
+            <button
+              className={`nav-item ${view.name === "report" ? "active" : ""}`}
+              onClick={onReport}
+            >
+              <span className="nav-num">→</span>
+              <span>Rapport & plan d'action</span>
+            </button>
+          </>
+        )}
       </nav>
 
       <div className="progress-card">
@@ -688,6 +789,18 @@ function Sidebar({
         >
           Réinitialiser
         </button>
+      </div>
+
+      <div className="sidebar-io">
+        <div className="nav-section" style={{ padding: "0 0 2px" }}>Avancement · fichier</div>
+        <div className="sidebar-io-row">
+          <button className="btn btn-ghost sidebar-io-btn" onClick={onExport} title="Télécharger l'avancement au format JSON">
+            ↓ Exporter
+          </button>
+          <button className="btn btn-ghost sidebar-io-btn" onClick={onImport} title="Importer un avancement au format JSON">
+            ↑ Importer
+          </button>
+        </div>
       </div>
 
       <div className="sidebar-user">

@@ -41,7 +41,7 @@ export async function loadDiagnostic(userId) {
   return data;
 }
 
-export async function saveDiagnostic(userId, email, orgName, scores, sector) {
+export async function saveDiagnostic(userId, email, orgName, scores, sector, modules) {
   const row = {
     user_id: userId,
     email,
@@ -50,6 +50,7 @@ export async function saveDiagnostic(userId, email, orgName, scores, sector) {
     updated_at: new Date().toISOString(),
   };
   if (sector !== undefined) row.sector = sector;
+  if (modules !== undefined) row.modules = modules;
   const { data, error } = await supabase
     .from("diagnostics")
     .upsert(row, { onConflict: "user_id" })
