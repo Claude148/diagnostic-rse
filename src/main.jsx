@@ -25,6 +25,7 @@ import { MaterialityView } from "./materiality.jsx";
 import { StakeholdersView } from "./stakeholders.jsx";
 import { PlanActionsView } from "./plan-actions.jsx";
 import { PrioritizationView } from "./prioritization.jsx";
+import { SynthesisView } from "./synthesis.jsx";
 import {
   TABS,
   TAB_IDS,
@@ -202,6 +203,10 @@ function App() {
   const [tweaks, setTweak] = useTweaks(TWEAK_DEFAULTS);
   const [session, setSession] = React.useState(null);
   const [authLoading, setAuthLoading] = React.useState(true);
+  // Hydratation : passe à true seulement une fois les données cloud chargées.
+  // Tant que c'est false, on n'auto-sauvegarde pas — sinon l'état initial (vide)
+  // écraserait le diagnostic enregistré avant même que le chargement n'arrive.
+  const [hydrated, setHydrated] = React.useState(false);
   const [scores, setScores] = React.useState(() => {
     const saved = loadState();
     if (saved && saved.scores) return saved.scores;
@@ -242,6 +247,7 @@ function App() {
             saveState({ scores: existing.scores || {}, orgName: existing.org_name || "Mon organisation", sector: existing.sector || "", modules: normalizeModules(existing.modules) });
           }
         } catch {}
+        setHydrated(true);
       }
       setAuthLoading(false);
     });
@@ -262,13 +268,16 @@ function App() {
         setScores(existing.scores || {});
         setOrgName(existing.org_name || "Mon organisation");
         setSector(existing.sector || "");
-        saveState({ scores: existing.scores || {}, orgName: existing.org_name || "Mon organisation", sector: existing.sector || "" });
+        setModules(normalizeModules(existing.modules));
+        saveState({ scores: existing.scores || {}, orgName: existing.org_name || "Mon organisation", sector: existing.sector || "", modules: normalizeModules(existing.modules) });
       }
     } catch {}
+    setHydrated(true);
   };
 
   const handleLogout = async () => {
     await signOut();
+    setHydrated(false);
     setSession(null);
     setScores({});
     setOrgName("Mon organisation");
@@ -322,7 +331,7 @@ function App() {
   const saveTimerRef = React.useRef(null);
   const savingRef = React.useRef(false);
   React.useEffect(() => {
-    if (!session) return;
+    if (!session || !hydrated) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     const run = async () => {
       if (savingRef.current) {
@@ -344,7 +353,7 @@ function App() {
     };
     saveTimerRef.current = setTimeout(run, 1500);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
-  }, [scores, orgName, sector, modules, session]);
+  }, [scores, orgName, sector, modules, session, hydrated]);
 
   React.useEffect(() => {
     if (activeTab !== "diagnostic") {
@@ -534,6 +543,13 @@ function App() {
             actions={modules.actions}
             onChange={(next) => setModules((m) => ({ ...m, actions: next }))}
             onGoTo={handleSelectTab}
+          />
+        ) : activeTab === "synthese" ? (
+          <SynthesisView
+            scores={scores}
+            orgName={orgName}
+            sectorLabel={sector ? (SECTORS.find((s) => s.value === sector)?.label || sector) : null}
+            modules={modules}
           />
         ) : (
           <PlaceholderTab tab={currentTab} />

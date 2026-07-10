@@ -1200,12 +1200,101 @@ p { margin: 0; }
    Print
    ========================================================= */
 @media print {
-  .sidebar, .toolbar .actions-row, .tweaks-panel { display: none !important; }
+  .sidebar, .toolbar .actions-row, .tweaks-panel, .twk-panel { display: none !important; }
   body { background: white; }
-  .app { grid-template-columns: 1fr; }
-  .main { padding: 24px; max-width: 100%; }
-  .report-hero, .report-block, .theme-card, .criterion { break-inside: avoid; }
+  .app { grid-template-columns: 1fr; display: block; }
+  .main { padding: 0; max-width: 100%; }
+  .report-hero, .report-block, .theme-card, .criterion,
+  .syn-kpi, .syn-enjeu, .syn-road, .finding { break-inside: avoid; }
+  .report-block, .syn-block { break-inside: avoid-page; box-shadow: none; }
   .report-grid { gap: 16px; }
+  .syn-kpis { break-inside: avoid; }
+}
+
+/* =========================================================
+   Synthèse
+   ========================================================= */
+.syn-kpis {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px;
+  margin: 24px 0;
+}
+.syn-kpi {
+  background: var(--bg-card);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  text-align: center;
+}
+.syn-kpi-val { font-size: 30px; line-height: 1; color: var(--ink); }
+.syn-kpi-val small { font-size: 14px; color: var(--ink-4); margin-left: 1px; }
+.syn-kpi-label { font-size: 11px; color: var(--ink-3); margin-top: 8px; line-height: 1.35; }
+
+.syn-block { margin-top: 20px; }
+.syn-lead, .syn-empty { font-size: 13px; color: var(--ink-3); margin-bottom: 14px; }
+.syn-empty { font-style: italic; }
+.syn-pp-scores { font-family: var(--mono); font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+
+.syn-badge {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.03em;
+  padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--rule-strong); color: var(--ink-2); white-space: nowrap;
+}
+.syn-badge.esrs { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
+
+/* Enjeux prioritaires */
+.syn-enjeux { display: flex; flex-direction: column; gap: 8px; }
+.syn-enjeu {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 12px 14px; background: var(--bg-card);
+  border: 1px solid var(--rule); border-left: 3px solid var(--theme-color, var(--accent));
+  border-radius: var(--radius);
+}
+.syn-enjeu-label { font-size: 14px; color: var(--ink); font-weight: 500; }
+.syn-star { color: #c9821f; margin-right: 6px; }
+.syn-enjeu-refs { display: flex; gap: 8px; align-items: center; margin-top: 5px; flex-wrap: wrap; }
+.syn-enjeu-iso { font-family: var(--mono); font-size: 10.5px; color: var(--theme-color, var(--accent)); font-weight: 600; }
+.syn-enjeu-maturity {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-2);
+}
+.syn-mat-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Couverture ESRS */
+.syn-esrs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.syn-esrs-badge {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 10px 6px; border-radius: var(--radius);
+  border: 1px solid var(--rule); background: var(--bg-elev);
+  opacity: 0.5; transition: opacity 0.1s;
+}
+.syn-esrs-badge.on {
+  opacity: 1; background: var(--accent-soft); border-color: var(--accent);
+}
+.syn-esrs-id { font-family: var(--mono); font-size: 14px; font-weight: 600; color: var(--ink); }
+.syn-esrs-badge.on .syn-esrs-id { color: var(--accent-ink); }
+.syn-esrs-label { font-size: 10px; color: var(--ink-3); text-align: center; line-height: 1.2; }
+
+/* Feuille de route */
+.syn-roadmap { display: flex; flex-direction: column; gap: 6px; }
+.syn-road {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; background: var(--bg-card);
+  border: 1px solid var(--rule); border-left: 3px solid var(--theme-color, var(--accent));
+  border-radius: var(--radius);
+}
+.syn-road-rank { font-size: 15px; color: var(--ink-4); flex-shrink: 0; }
+.syn-road-body { flex: 1; min-width: 0; }
+.syn-road-title { font-size: 14px; color: var(--ink); }
+.syn-road-meta { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 4px; }
+.syn-road-iso { color: var(--theme-color, var(--accent)); font-weight: 600; }
+.syn-road-tags { display: flex; gap: 6px; flex-shrink: 0; }
+
+.syn-footer {
+  margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--rule);
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  font-family: var(--mono); font-size: 11px; color: var(--ink-3); letter-spacing: 0.04em;
 }
 
 /* =========================================================
@@ -1686,4 +1775,10 @@ p { margin: 0; }
   .pa-layout { grid-template-columns: 1fr; }
   .pa-editor { position: static; }
   .mat-header { flex-direction: column; }
+  .syn-kpis { grid-template-columns: repeat(3, 1fr); }
+  .syn-esrs { grid-template-columns: repeat(3, 1fr); }
+  .syn-enjeu, .syn-road { flex-wrap: wrap; }
+}
+@media (max-width: 560px) {
+  .syn-kpis { grid-template-columns: repeat(2, 1fr); }
 }
