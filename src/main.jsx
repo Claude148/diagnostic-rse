@@ -21,6 +21,7 @@ import {
   maturityLabel,
 } from "./components.jsx";
 import { DashboardView, ThemeDetailView, ReportView } from "./views.jsx";
+import { MaterialityView } from "./materiality.jsx";
 import {
   TABS,
   TAB_IDS,
@@ -488,6 +489,13 @@ function App() {
               />
             )}
           </>
+        ) : activeTab === "materialite" ? (
+          <MaterialityView
+            items={modules.materiality}
+            onChange={(next) => setModules((m) => ({ ...m, materiality: next }))}
+            scores={scores}
+            sectorLabel={sector ? (SECTORS.find((s) => s.value === sector)?.label || sector) : null}
+          />
         ) : (
           <PlaceholderTab tab={currentTab} />
         )}
@@ -814,4 +822,10 @@ function Sidebar({
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+// Mount idempotent : réutilise la même racine à travers les hot-reloads Vite
+// (évite les avertissements "createRoot appelé deux fois" et les doubles montages).
+const container = document.getElementById("root");
+if (!window.__rseRoot) {
+  window.__rseRoot = ReactDOM.createRoot(container);
+}
+window.__rseRoot.render(<App />);
