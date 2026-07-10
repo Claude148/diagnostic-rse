@@ -22,6 +22,7 @@ import {
 } from "./components.jsx";
 import { DashboardView, ThemeDetailView, ReportView } from "./views.jsx";
 import { MaterialityView } from "./materiality.jsx";
+import { StakeholdersView } from "./stakeholders.jsx";
 import {
   TABS,
   TAB_IDS,
@@ -243,7 +244,10 @@ function App() {
       setAuthLoading(false);
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, s) => {
-      setSession(s);
+      // Ne remplace la session que si l'utilisateur change réellement : évite
+      // que les rafraîchissements de token relancent inutilement les effets
+      // (auto-save, benchmark) et créent une boucle de sauvegardes.
+      setSession((prev) => (prev?.user?.id === s?.user?.id ? prev : s));
     });
     return () => subscription.unsubscribe();
   }, []);
@@ -305,7 +309,10 @@ function App() {
       }
     })();
     return () => { cancelled = true; };
-  }, [sector, lastSaved]);
+    // Volontairement découplé de l'auto-save : le benchmark sectoriel se
+    // recharge quand le secteur ou l'utilisateur change, pas à chaque
+    // sauvegarde (ce qui provoquait une boucle save → lastSaved → benchmark).
+  }, [sector, session]);
 
   // Auto-save to Supabase with debounce
   const saveTimerRef = React.useRef(null);
@@ -495,6 +502,11 @@ function App() {
             onChange={(next) => setModules((m) => ({ ...m, materiality: next }))}
             scores={scores}
             sectorLabel={sector ? (SECTORS.find((s) => s.value === sector)?.label || sector) : null}
+          />
+        ) : activeTab === "parties-prenantes" ? (
+          <StakeholdersView
+            items={modules.stakeholders}
+            onChange={(next) => setModules((m) => ({ ...m, stakeholders: next }))}
           />
         ) : (
           <PlaceholderTab tab={currentTab} />

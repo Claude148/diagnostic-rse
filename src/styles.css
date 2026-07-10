@@ -1558,6 +1558,30 @@ p { margin: 0; }
 .q-veille { color: var(--ink-4); }
 
 /* =========================================================
+   Parties prenantes — matrice de Mendelow (réutilise les classes mat-*)
+   ========================================================= */
+.mat-svg .q-gerer { fill: var(--accent-soft); }
+.mat-svg .q-satisfait { fill: color-mix(in srgb, var(--u-sky, #64c5e4) 22%, transparent); }
+.mat-svg .q-informer { fill: color-mix(in srgb, #6a8f4a 18%, transparent); }
+.mat-svg .q-surveiller { fill: color-mix(in srgb, var(--bg-elev) 60%, transparent); }
+
+.mat-strategy {
+  font-size: 13px;
+  color: var(--ink-2);
+  line-height: 1.6;
+  padding: 12px 14px;
+  background: var(--bg-elev);
+  border-radius: var(--radius);
+  border: 1px solid var(--rule);
+  margin-bottom: 4px;
+}
+
+/* Grille de liste spécifique aux parties prenantes */
+.mat-tr-pp {
+  grid-template-columns: 32px minmax(0, 1fr) 130px 72px 130px;
+}
+
+/* =========================================================
    Responsive
    ========================================================= */
 @media (max-width: 1100px) {
